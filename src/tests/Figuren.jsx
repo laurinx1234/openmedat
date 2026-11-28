@@ -367,6 +367,136 @@ function genRotations(pieces) {
   })
 }
 
+// ─── Puzzle mode (freies Zusammensetzen) ──────────────────────────────────────
+const PUZZLE_OFF = 50
+const PUZZLE_POS_TOL = 11
+const PUZZLE_ROT_TOL = 13
+const PUZZLE_EDGE = 10
+
+// Hält das gedrehte Teil vollständig auf der 200×200-Fläche
+function clampPuzzleOffset(pc, dx, dy) {
+  const rad = (pc.angle * Math.PI) / 180
+  const cos = Math.cos(rad),
+    sin = Math.sin(rad)
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity
+  for (const [x, y] of pc.pts) {
+    const ox = x - pc.cx,
+      oy = y - pc.cy
+    const rx = pc.cx + ox * cos - oy * sin
+    const ry = pc.cy + ox * sin + oy * cos
+    if (rx < minX) minX = rx
+    if (rx > maxX) maxX = rx
+    if (ry < minY) minY = ry
+    if (ry > maxY) maxY = ry
+  }
+  let ndx = dx,
+    ndy = dy
+  const left = minX + PUZZLE_OFF + ndx,
+    right = maxX + PUZZLE_OFF + ndx
+  const top = minY + PUZZLE_OFF + ndy,
+    bottom = maxY + PUZZLE_OFF + ndy
+  if (left < PUZZLE_EDGE) ndx += PUZZLE_EDGE - left
+  else if (right > 200 - PUZZLE_EDGE) ndx -= right - (200 - PUZZLE_EDGE)
+  if (top < PUZZLE_EDGE) ndy += PUZZLE_EDGE - top
+  else if (bottom > 200 - PUZZLE_EDGE) ndy -= bottom - (200 - PUZZLE_EDGE)
+  return [ndx, ndy]
+}
+
+function polyCentroid(pts) {
+  let a = 0,
+    x = 0,
+    y = 0
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i],
+      [x1, y1] = pts[(i + 1) % pts.length]
+    const cr = x0 * y1 - x1 * y0
+    a += cr
+    x += (x0 + x1) * cr
+    y += (y0 + y1) * cr
+  }
+  a /= 2
+  if (Math.abs(a) < 1e-9) {
+    return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]
+  }
+  return [x / (6 * a), y / (6 * a)]
+}
+
+function angleDist0(deg) {
+  const a = ((deg % 360) + 360) % 360
+  return Math.min(a, 360 - a)
+}
+
+function angleBetween(a, b) {
+  return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+}
+
+function snapPuzzlePieces(st) {
+  if (!st) return st
+  let changed = false
+  const pieces = st.pieces.map((p) => {
+    if (p.placed) return p
+    if (Math.hypot(p.dx, p.dy) <= PUZZLE_POS_TOL && angleDist0(p.angle) <= PUZZLE_ROT_TOL) {
+      changed = true
+      return { ...p, placed: true, dx: 0, dy: 0, angle: 0 }
+    }
+    return p
+  })
+  return changed ? { ...st, pieces } : st
+}
+
+function rotatePuzzlePiece(st, id, deg) {
+  if (!st || id == null) return st
+  const pieces = st.pieces.map((p) => {
+    if (p.id !== id || p.placed) return p
+    const np = { ...p, angle: p.angle + deg }
+    const [dx, dy] = clampPuzzleOffset(np, np.dx, np.dy)
+    return { ...np, dx, dy }
+  })
+  return snapPuzzlePieces({ ...st, pieces })
+}
+
+function makePuzzleTask() {
+  const family = pick([CIRC_SHAPES, POLY_SHAPES, TRI_SHAPES])
+  const targetShape = pick(family)
+  const raw = genPiecesFor(targetShape).raw
+  const pieces = raw.map((pts, i) => {
+    const [cx, cy] = polyCentroid(pts)
+    const base = {
+      id: i,
+      pts,
+      cx,
+      cy,
+      angle: Math.random() < 0.5 ? rnd(35, 150) : rnd(210, 325),
+      placed: false,
+      color: PC[i % 9],
+    }
+    const tx = cx + PUZZLE_OFF,
+      ty = cy + PUZZLE_OFF
+    let dx = 0,
+      dy = 0,
+      bestDist = -1
+    for (let tries = 0; tries < 24; tries++) {
+      const theta = Math.random() * Math.PI * 2
+      const rad = 34 + Math.random() * 42
+      const px = Math.max(30, Math.min(170, tx + Math.cos(theta) * rad))
+      const py = Math.max(30, Math.min(170, ty + Math.sin(theta) * rad))
+      const [cdx, cdy] = clampPuzzleOffset(base, px - tx, py - ty)
+      const dist = Math.hypot(cdx, cdy)
+      if (dist > bestDist) {
+        bestDist = dist
+        dx = cdx
+        dy = cdy
+      }
+      if (dist >= 30) break
+    }
+    return { ...base, dx, dy }
+  })
+  return { pieces, order: pieces.map((p) => p.id), targetShape }
+}
+
 // ─── Winkel display ────────────────────────────────────────────────────────────
 function WinkelDisplay({ deg, display = {}, size = 200 }) {
   const { rotation = 0, cx = size / 2, cy = size * 0.72, rayLen = size * 0.44 } = display
@@ -593,6 +723,24 @@ export default function Figuren({ onBack }) {
   const lastWinkelDeg = useRef(null)
   const endless = count === 0
 
+  // Puzzle mode state (free assemble)
+  const [puzzle, setPuzzle] = useState(null)
+  const [puzzleSel, setPuzzleSel] = useState(null)
+  const [puzzleSolved, setPuzzleSolved] = useState(false)
+  const [puzzleScore, setPuzzleScore] = useState(0)
+  const [puzzleTot, setPuzzleTot] = useState(0)
+  const [puzzleRemaining, setPuzzleRemaining] = useState(0)
+  const [puzzleDragging, setPuzzleDragging] = useState(false)
+  const boardRef = useRef(null)
+  const dragRef = useRef(null)
+  const hoverRef = useRef(null)
+  const pointersRef = useRef(new Map())
+  const twistRef = useRef(null)
+  const puzzleRef = useRef(null)
+  const puzzleSelRef = useRef(null)
+  puzzleRef.current = puzzle
+  puzzleSelRef.current = puzzleSel
+
   // Figuren endless one-at-a-time state
   const [figCurQ, setFigCurQ] = useState(null)
   const [figSelected, setFigSelected] = useState(null)
@@ -622,6 +770,18 @@ export default function Figuren({ onBack }) {
         setDone(false)
         setMode('game')
       }
+    } else if (quizType === 'puzzle') {
+      setPuzzleScore(0)
+      setPuzzleTot(0)
+      setPuzzleRemaining(count)
+      setPuzzle(makePuzzleTask())
+      setPuzzleSel(null)
+      setPuzzleSolved(false)
+      setPuzzleDragging(false)
+      hoverRef.current = null
+      dragRef.current = null
+      setDone(false)
+      setMode('puzzle')
     } else {
       setWinkelScore(0)
       setWinkelTotal(0)
@@ -777,6 +937,238 @@ export default function Figuren({ onBack }) {
     }
   }, [mode, showFb, fbReady, endless, selected, question, remaining])
 
+  // ── Puzzle mode helpers ──
+  function puzzleNext() {
+    if (!endless && puzzleRemaining <= 0) {
+      saveStat('figuren', puzzleScore, puzzleTot)
+      setDone(true)
+      return
+    }
+    setPuzzle(makePuzzleTask())
+    setPuzzleSel(null)
+    setPuzzleSolved(false)
+    setPuzzleDragging(false)
+    dragRef.current = null
+    hoverRef.current = null
+    pointersRef.current.clear()
+    twistRef.current = null
+  }
+
+  function puzzleSkip() {
+    const tot = puzzleTot + 1
+    setPuzzleTot(tot)
+    const rem = puzzleRemaining - 1
+    setPuzzleRemaining(Math.max(0, rem))
+    if (!endless && rem <= 0) {
+      saveStat('figuren', puzzleScore, tot)
+      setDone(true)
+      return
+    }
+    setPuzzle(makePuzzleTask())
+    setPuzzleSel(null)
+    setPuzzleSolved(false)
+    setPuzzleDragging(false)
+    dragRef.current = null
+    hoverRef.current = null
+    pointersRef.current.clear()
+    twistRef.current = null
+  }
+
+  function puzzleRotate(id, deg) {
+    if (puzzleSolved || id == null) return
+    setPuzzle((prev) => rotatePuzzlePiece(prev, id, deg))
+  }
+
+  function puzzlePoint(e) {
+    const svg = boardRef.current
+    const ctm = svg && svg.getScreenCTM && svg.getScreenCTM()
+    if (!ctm) return null
+    return new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
+  }
+
+  function puzzleDown(e, pc) {
+    if (!puzzle || puzzleSolved || pc.placed) return
+    const pt = puzzlePoint(e)
+    if (!pt) return
+    e.preventDefault()
+    // Zweiter Finger dient der Drehgeste — keinen neuen Drag starten
+    if (pointersRef.current.size >= 1) return
+    setPuzzleSel(pc.id)
+    dragRef.current = { id: pc.id, pointerId: e.pointerId, px: pt.x, py: pt.y, dx: pc.dx, dy: pc.dy, pc }
+    setPuzzleDragging(true)
+    setPuzzle((prev) => (prev ? { ...prev, order: [...prev.order.filter((id) => id !== pc.id), pc.id] } : prev))
+  }
+
+  function puzzleMove(e) {
+    const d = dragRef.current
+    if (!d || d.pointerId !== e.pointerId) return
+    const pt = puzzlePoint(e)
+    if (!pt) return
+    const [dx, dy] = clampPuzzleOffset(d.pc, d.dx + pt.x - d.px, d.dy + pt.y - d.py)
+    setPuzzle((prev) =>
+      prev ? { ...prev, pieces: prev.pieces.map((p) => (p.id === d.id ? { ...p, dx, dy } : p)) } : prev
+    )
+  }
+
+  function puzzleUp(e) {
+    const d = dragRef.current
+    if (!d || (e.pointerId != null && d.pointerId !== e.pointerId)) return
+    dragRef.current = null
+    setPuzzleDragging(false)
+    setPuzzle((prev) => snapPuzzlePieces(prev))
+  }
+
+  // Ziehen läuft über window, damit das Teil auch bei schnellen Mausbewegungen folgt
+  useEffect(() => {
+    if (!puzzleDragging || mode !== 'puzzle') return
+    const onMove = (e) => {
+      // Maus wurde außerhalb des Fensters losgelassen
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        puzzleUp(e)
+        return
+      }
+      puzzleMove(e)
+    }
+    const onUp = (e) => puzzleUp(e)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      dragRef.current = null
+    }
+  }, [puzzleDragging, mode])
+
+  // Touch: zweiter Finger startet eine Twist-Geste auf dem gezogenen/gewählten Teil
+  function puzzlePointerDown(e) {
+    if (!puzzle || puzzleSolved) return
+    const pt = puzzlePoint(e)
+    if (!pt) return
+    pointersRef.current.set(e.pointerId, pt)
+    if (pointersRef.current.size !== 2) return
+    const id = dragRef.current?.id ?? puzzleSelRef.current
+    const pc = id != null ? puzzle.pieces.find((p) => p.id === id) : null
+    if (!pc || pc.placed) return
+    const [a, b] = [...pointersRef.current.values()]
+    twistRef.current = { id, lastAngle: angleBetween(a, b) }
+    dragRef.current = null
+    setPuzzleDragging(false)
+  }
+
+  useEffect(() => {
+    if (mode !== 'puzzle') return
+    const onMove = (e) => {
+      if (!pointersRef.current.has(e.pointerId)) return
+      const pt = puzzlePoint(e)
+      if (!pt) return
+      pointersRef.current.set(e.pointerId, pt)
+      const tw = twistRef.current
+      if (!tw || pointersRef.current.size < 2) return
+      const [a, b] = [...pointersRef.current.values()]
+      const cur = angleBetween(a, b)
+      let delta = cur - tw.lastAngle
+      if (delta > 180) delta -= 360
+      else if (delta < -180) delta += 360
+      tw.lastAngle = cur
+      if (Math.abs(delta) > 0.05) setPuzzle((prev) => rotatePuzzlePiece(prev, tw.id, delta))
+    }
+    const onUp = (e) => {
+      pointersRef.current.delete(e.pointerId)
+      if (pointersRef.current.size < 2) twistRef.current = null
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [mode])
+
+  // Puzzle: gelöst, sobald alle Teile eingerastet sind
+  useEffect(() => {
+    if (mode !== 'puzzle' || !puzzle || puzzleSolved) return
+    if (puzzle.pieces.length && puzzle.pieces.every((p) => p.placed)) {
+      setPuzzleSolved(true)
+      setPuzzleScore((s) => s + 1)
+      setPuzzleTot((t) => t + 1)
+      setPuzzleRemaining((r) => Math.max(0, r - 1))
+    }
+  }, [mode, puzzle, puzzleSolved])
+
+  // Puzzle: Mausrad dreht das Teil unter dem Cursor (bzw. die Auswahl)
+  useEffect(() => {
+    if (mode !== 'puzzle' || puzzleSolved) return
+    const el = boardRef.current
+    if (!el) return
+    const onWheel = (e) => {
+      const id = hoverRef.current ?? puzzleSelRef.current
+      const st = puzzleRef.current
+      if (id == null || !st) return
+      const pc = st.pieces.find((p) => p.id === id)
+      if (!pc || pc.placed) return
+      e.preventDefault()
+      puzzleRotate(id, (e.deltaY > 0 ? 1 : -1) * (e.shiftKey ? 1 : 5))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [mode, puzzleSolved])
+
+  // Puzzle keyboard controls
+  useEffect(() => {
+    if (mode !== 'puzzle') return
+    const h = (e) => {
+      if (e.key === 'Escape') {
+        endless ? setDone(true) : setMode('settings')
+        return
+      }
+      if (!puzzle) return
+      if (puzzleSolved) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          puzzleNext()
+        }
+        return
+      }
+      if (puzzleSel == null) return
+      const step = 4
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        const dy = e.key === 'ArrowUp' ? -step : step
+        setPuzzle((prev) => {
+          if (!prev) return prev
+          const pieces = prev.pieces.map((p) => {
+            if (p.id !== puzzleSel || p.placed) return p
+            const [dx, ny] = clampPuzzleOffset(p, p.dx, p.dy + dy)
+            return { ...p, dx, dy: ny }
+          })
+          return snapPuzzlePieces({ ...prev, pieces })
+        })
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        setPuzzle((prev) => {
+          if (!prev) return prev
+          const dx = e.key === 'ArrowLeft' ? -step : step
+          const pieces = prev.pieces.map((p) => {
+            if (p.id !== puzzleSel || p.placed) return p
+            const [nx, dy] = clampPuzzleOffset(p, p.dx + dx, p.dy)
+            return { ...p, dx: nx, dy }
+          })
+          return snapPuzzlePieces({ ...prev, pieces })
+        })
+      } else if (e.key === 'q' || e.key === 'Q') {
+        puzzleRotate(puzzleSel, e.shiftKey ? -1 : -5)
+      } else if (e.key === 'e' || e.key === 'E') {
+        puzzleRotate(puzzleSel, e.shiftKey ? 1 : 5)
+      }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [mode, puzzle, puzzleSolved, puzzleSel, endless, puzzleScore, puzzleTot, puzzleRemaining])
+
   function figurenAnswer(qi, i) {
     if (done || endless) return
     const next = [...answers]
@@ -831,9 +1223,10 @@ export default function Figuren({ onBack }) {
           </div>
           <div style={{ marginBottom: 24 }}>
             <div style={{ color: T.muted, fontSize: 13, marginBottom: 10 }}>Übungsmodus:</div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[
                 { v: 'figuren', l: 'Figuren zusammensetzen' },
+                { v: 'puzzle', l: 'Frei zusammensetzen' },
                 { v: 'winkel', l: 'Winkel üben' },
               ].map((o, i) => (
                 <button
@@ -879,8 +1272,9 @@ export default function Figuren({ onBack }) {
     )
 
   if (done) {
-    const finalSc = quizType === 'figuren' || mode === 'game' ? figSc : winkelScore
-    const finalTot = quizType === 'figuren' || mode === 'game' ? figTot : winkelTotal
+    const isPuzzle = quizType === 'puzzle' || mode === 'puzzle'
+    const finalSc = isPuzzle ? puzzleScore : quizType === 'figuren' || mode === 'game' ? figSc : winkelScore
+    const finalTot = isPuzzle ? puzzleTot : quizType === 'figuren' || mode === 'game' ? figTot : winkelTotal
     return (
       <div style={{ maxWidth: 680, margin: '0 auto', padding: '24px 20px' }}>
         <BackBtn onBack={onBack} />
@@ -1064,6 +1458,175 @@ export default function Figuren({ onBack }) {
         </div>
       </div>
     )
+
+  // ── Puzzle mode (free assemble) ──
+  if (mode === 'puzzle' && puzzle) {
+    const byId = {}
+    for (const p of puzzle.pieces) byId[p.id] = p
+    const ordered = puzzle.order.map((id) => byId[id]).filter(Boolean)
+    const selPiece = puzzleSel != null ? byId[puzzleSel] : null
+    const ctrlStyle = {
+      background: T.surf2,
+      border: `1px solid ${T.border}`,
+      borderRadius: 8,
+      color: T.text,
+      cursor: 'pointer',
+      padding: '8px 14px',
+      fontSize: 14,
+    }
+    return (
+      <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+            <button
+              onClick={() => (endless ? setDone(true) : setMode('settings'))}
+              style={{
+                background: 'none',
+                border: `1px solid ${T.border}`,
+                borderRadius: 8,
+                color: T.muted,
+                cursor: 'pointer',
+                padding: '6px 14px',
+                fontSize: 13,
+              }}
+            >
+              ← Zurück
+            </button>
+            <div style={{ color: T.teal, fontSize: 18, fontWeight: 'bold' }}>Figuren zusammensetzen</div>
+          </div>
+          <ScoreBar score={puzzleScore} total={puzzleTot} color={T.teal} />
+        </div>
+        {!endless && <ProgressBar current={Math.max(1, count - puzzleRemaining)} total={count} color={T.teal} />}
+        <Card style={{ padding: 16 }}>
+          <div style={{ color: T.muted, fontSize: 13, marginBottom: 10 }}>
+            Ziehe die Teile an ihren Platz und drehe sie, bis die Figur vollständig ist.
+          </div>
+          <svg
+            ref={boardRef}
+            onPointerDown={puzzlePointerDown}
+            viewBox="-8 -8 216 216"
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              display: 'block',
+              margin: '0 auto',
+              touchAction: 'none',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+            }}
+          >
+            <rect x="-8" y="-8" width="216" height="216" rx="12" fill={T.surf2} stroke={T.border} />
+            <g transform={`translate(${PUZZLE_OFF},${PUZZLE_OFF})`}>
+              {ordered.map((p) => {
+                const isSel = p.id === puzzleSel
+                return (
+                  <path
+                    key={p.id}
+                    d={ptsToPath(p.pts)}
+                    transform={`translate(${p.dx.toFixed(2)},${p.dy.toFixed(2)}) rotate(${p.angle.toFixed(
+                      2
+                    )},${p.cx.toFixed(2)},${p.cy.toFixed(2)})`}
+                    fill={p.placed ? `${p.color}99` : isSel ? `${p.color}77` : `${p.color}55`}
+                    stroke={p.placed ? T.green : isSel ? T.yellow : p.color}
+                    strokeWidth={isSel ? 3 : 1.6}
+                    strokeLinejoin="round"
+                    style={{
+                      cursor: p.placed || puzzleSolved ? 'default' : isSel ? 'grabbing' : 'grab',
+                      touchAction: 'none',
+                    }}
+                    onPointerDown={(e) => puzzleDown(e, p)}
+                    onPointerEnter={() => (hoverRef.current = p.id)}
+                    onPointerLeave={() => {
+                      if (hoverRef.current === p.id) hoverRef.current = null
+                    }}
+                  />
+                )
+              })}
+            </g>
+          </svg>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 12 }}>
+            <button
+              onClick={() => puzzleRotate(puzzleSel, -15)}
+              disabled={!selPiece || selPiece.placed || puzzleSolved}
+              style={{ ...ctrlStyle, opacity: !selPiece || selPiece.placed || puzzleSolved ? 0.45 : 1 }}
+            >
+              ↺ 15°
+            </button>
+            <button
+              onClick={() => puzzleRotate(puzzleSel, 15)}
+              disabled={!selPiece || selPiece.placed || puzzleSolved}
+              style={{ ...ctrlStyle, opacity: !selPiece || selPiece.placed || puzzleSolved ? 0.45 : 1 }}
+            >
+              ↻ 15°
+            </button>
+            <button
+              onClick={() => puzzleRotate(puzzleSel, -1)}
+              disabled={!selPiece || selPiece.placed || puzzleSolved}
+              style={{
+                ...ctrlStyle,
+                padding: '8px 10px',
+                fontSize: 12,
+                opacity: !selPiece || selPiece.placed || puzzleSolved ? 0.45 : 1,
+              }}
+            >
+              ↺ 1°
+            </button>
+            <button
+              onClick={() => puzzleRotate(puzzleSel, 1)}
+              disabled={!selPiece || selPiece.placed || puzzleSolved}
+              style={{
+                ...ctrlStyle,
+                padding: '8px 10px',
+                fontSize: 12,
+                opacity: !selPiece || selPiece.placed || puzzleSolved ? 0.45 : 1,
+              }}
+            >
+              ↻ 1°
+            </button>
+            <span style={{ color: T.muted, fontSize: 12 }}>
+              {selPiece ? 'Gewähltes Teil drehen' : 'Teil antippen, um es zu drehen'}
+            </span>
+            {!puzzleSolved && (
+              <button onClick={puzzleSkip} style={{ ...ctrlStyle, marginLeft: 'auto', color: T.muted }}>
+                Überspringen →
+              </button>
+            )}
+          </div>
+          <div style={{ color: T.muted, fontSize: 12, marginTop: 10 }}>
+            Mausrad über einem Teil oder Q / E dreht es um 5° · mit Shift in 1°-Schritten · Pfeiltasten verschieben das
+            gewählte Teil · Am Touchscreen: ziehen mit einem Finger, drehen mit zwei Fingern
+          </div>
+        </Card>
+        {puzzleSolved && (
+          <Card style={{ marginTop: 16, borderColor: T.green }}>
+            <div style={{ color: T.green, fontWeight: 'bold', fontSize: 16, marginBottom: 4 }}>
+              ✓ Figur vollständig zusammengesetzt!
+            </div>
+            {puzzle.targetShape && (
+              <div style={{ color: T.muted, fontSize: 13, marginBottom: 14 }}>
+                Das ergibt: <span style={{ color: T.teal, fontWeight: 'bold' }}>{puzzle.targetShape.label}</span>
+              </div>
+            )}
+            <button
+              onClick={puzzleNext}
+              style={{
+                background: T.teal,
+                border: 'none',
+                borderRadius: 8,
+                color: T.onAccent,
+                cursor: 'pointer',
+                padding: '8px 20px',
+                fontSize: 14,
+                fontWeight: 'bold',
+              }}
+            >
+              Weiter <span style={{ opacity: 0.6, fontSize: 12 }}>(Enter)</span>
+            </button>
+          </Card>
+        )}
+      </div>
+    )
+  }
 
   // ── Winkel mode (one-at-a-time) ──
   const q = question
