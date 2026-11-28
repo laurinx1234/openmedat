@@ -492,7 +492,7 @@ export default function Simulationsrechner({ onBack }) {
   const [currentIdx, setCurrentIdx] = useState(0)
   const [timerPaused, setTimerPaused] = useState(false)
 
-  const [timer, resetTimer] = useTimer(0, false)
+  const [timer, resetTimer] = useTimer(0, timerPaused)
   const [userAnswers, setUserAnswers] = useState([])
   const [correctAnswers, setCorrectAnswers] = useState([])
   const [detailSubtest, setDetailSubtest] = useState(null)
