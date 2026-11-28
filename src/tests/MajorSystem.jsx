@@ -14,6 +14,7 @@ import {
   KEYS,
 } from '../components/Shared.jsx'
 import { MAJOR, DIGITS } from '../data/major-system.js'
+import { Check } from 'lucide-react'
 
 export function makeTask(dir) {
   const d = dir === 'mixed' ? (Math.random() < 0.5 ? 'numberToWord' : 'wordToNumber') : dir
@@ -409,7 +410,9 @@ export default function MajorSystem({ onBack }) {
       <div style={{ color: T.muted, fontSize: 13, marginBottom: 4 }}>
         {isTyping ? (
           typedCorrect ? (
-            <span style={{ color: T.green, fontWeight: 'bold' }}>✓ Richtig!</span>
+            <span style={{ color: T.green, fontWeight: 'bold' }}>
+              <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig!
+            </span>
           ) : (
             <span>
               Deine Eingabe: <span style={{ color: T.red }}>{inputVal}</span> · Richtig:{' '}

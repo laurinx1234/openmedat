@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { T } from '../theme.js'
 import { REDDIT_DM, CONTACT_EMAIL } from '../data/links.js'
+import { Mail, MessageCircle, ExternalLink } from 'lucide-react'
 
 export default function Feedback() {
   const [open, setOpen] = useState(false)
@@ -59,7 +60,7 @@ export default function Feedback() {
           e.currentTarget.style.borderColor = T.border
         }}
       >
-        ✉
+        <Mail size={18} />
       </button>
 
       {open && (
@@ -90,7 +91,9 @@ export default function Feedback() {
               textAlign: 'center',
             }}
           >
-            <div style={{ fontSize: 28, marginBottom: 12 }}>💬</div>
+            <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
+              <MessageCircle size={28} />
+            </div>
             <h2 style={{ color: T.text, margin: '0 0 8px', fontSize: 20 }}>Feedback willkommen!</h2>
             <p style={{ color: T.muted, fontSize: 14, lineHeight: 1.6, margin: '0 0 24px' }}>
               Bugs gefunden? Ideen für neue Features? Du erreichst mich am besten über Reddit-DM oder per E-Mail.
@@ -108,7 +111,7 @@ export default function Feedback() {
                   e.currentTarget.style.opacity = '1'
                 }}
               >
-                Reddit DM öffnen ↗
+                Reddit DM öffnen <ExternalLink size={13} style={{ verticalAlign: '-1px' }} />
               </a>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
@@ -120,7 +123,7 @@ export default function Feedback() {
                   e.currentTarget.style.opacity = '1'
                 }}
               >
-                ✉ E-Mail schreiben
+                <Mail size={13} style={{ verticalAlign: '-2px' }} /> E-Mail schreiben
               </a>
             </div>
             <div style={{ marginTop: 16 }}>

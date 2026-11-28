@@ -16,15 +16,16 @@ import { makeTask as makeWort, WortQuiz } from './Wortfluessigkeit.jsx'
 import { makeTask as makeImpl, ImplQuiz } from './Implikationen.jsx'
 import { makeTask as makeFigur, FigurenQuiz, ptsToPath, arcPath, regPoly } from './Figuren.jsx'
 import { genCardPool, fetchPhotos, makeQuestion, AusweisCard, AllergieQuiz } from './Allergieausweise.jsx'
+import { Shapes, CreditCard, Hash, Type, Brain, Check, X, ChevronLeft, ChevronRight } from 'lucide-react'
 
 // ─── Simulation config ────────────────────────────────────────────────────────
 const PHASES = [
-  { id: 'figuren', label: 'Figuren zusammensetzen', color: T.teal, n: 15, secs: 20 * 60, icon: '🔷' },
-  { id: 'allerg_l', label: 'Allergieausweise merken', color: T.green, n: 0, secs: 8 * 60, icon: '💳' },
-  { id: 'zahlen', label: 'Zahlenfolgen', color: T.blue, n: 10, secs: 15 * 60, icon: '🔢' },
-  { id: 'wort', label: 'Wortflüssigkeit', color: T.mauve, n: 15, secs: 20 * 60, icon: '🔤' },
-  { id: 'allerg_q', label: 'Allergieausweise Abfrage', color: T.green, n: 25, secs: 15 * 60, icon: '💳' },
-  { id: 'impl', label: 'Implikationen erkennen', color: T.yellow, n: 10, secs: 10 * 60, icon: '🧠' },
+  { id: 'figuren', label: 'Figuren zusammensetzen', color: T.teal, n: 15, secs: 20 * 60, Icon: Shapes },
+  { id: 'allerg_l', label: 'Allergieausweise merken', color: T.green, n: 0, secs: 8 * 60, Icon: CreditCard },
+  { id: 'zahlen', label: 'Zahlenfolgen', color: T.blue, n: 10, secs: 15 * 60, Icon: Hash },
+  { id: 'wort', label: 'Wortflüssigkeit', color: T.mauve, n: 15, secs: 20 * 60, Icon: Type },
+  { id: 'allerg_q', label: 'Allergieausweise Abfrage', color: T.green, n: 25, secs: 15 * 60, Icon: CreditCard },
+  { id: 'impl', label: 'Implikationen erkennen', color: T.yellow, n: 10, secs: 10 * 60, Icon: Brain },
 ]
 
 // Scoring weights (out of 40 total)
@@ -133,7 +134,7 @@ function ReviewPanel({ categories, onBack }) {
               gap: 6,
             }}
           >
-            <span>{c.icon}</span>
+            <c.Icon size={15} />
             {c.label}
             <span style={{ color: T.muted, fontSize: 11 }}>
               ({c.answers.filter((a) => a !== null).length}/{c.questions.length})
@@ -153,7 +154,7 @@ function ReviewPanel({ categories, onBack }) {
             fontSize: 18,
           }}
         >
-          ◄
+          <ChevronLeft size={18} />
         </button>
         <span style={{ color: T.text, fontSize: 14 }}>
           {qi + 1} / {cat.questions.length}
@@ -169,11 +170,21 @@ function ReviewPanel({ categories, onBack }) {
             fontSize: 18,
           }}
         >
-          ►
+          <ChevronRight size={18} />
         </button>
         <div style={{ flex: 1 }} />
         <span style={{ color: correct ? T.green : T.red, fontWeight: 'bold', fontSize: 13 }}>
-          {ans === null ? 'Nicht beantwortet' : correct ? '✓ Richtig' : '✗ Falsch'}
+          {ans === null ? (
+            'Nicht beantwortet'
+          ) : correct ? (
+            <>
+              <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig
+            </>
+          ) : (
+            <>
+              <X size={13} style={{ verticalAlign: '-2px' }} /> Falsch
+            </>
+          )}
         </span>
       </div>
       <Card style={{ marginBottom: 12 }}>
@@ -266,17 +277,17 @@ function ReviewPanel({ categories, onBack }) {
                 )}
                 {isCorrect && isUserPick && (
                   <span style={{ color: T.green, fontWeight: 'bold', marginLeft: 'auto', flexShrink: 0 }}>
-                    ✓ Richtig
+                    <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig
                   </span>
                 )}
                 {isCorrect && !isUserPick && (
                   <span style={{ color: T.green, fontWeight: 'bold', marginLeft: 'auto', flexShrink: 0 }}>
-                    ✓ Richtige Antwort
+                    <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtige Antwort
                   </span>
                 )}
                 {isUserPick && !isCorrect && (
                   <span style={{ color: T.red, fontWeight: 'bold', marginLeft: 'auto', flexShrink: 0 }}>
-                    ✗ Deine Wahl
+                    <X size={13} style={{ verticalAlign: '-2px' }} /> Deine Wahl
                   </span>
                 )}
               </div>
@@ -379,11 +390,11 @@ function ResultsScreen({ scores, onBack, reviewData }) {
     return () => window.removeEventListener('keydown', h)
   }, [view, onBack, reviewData])
   const cats = [
-    { k: 'figuren', label: 'Figuren zusammensetzen', color: T.teal, icon: '🔷' },
-    { k: 'zahlen', label: 'Zahlenfolgen', color: T.blue, icon: '🔢' },
-    { k: 'wort', label: 'Wortflüssigkeit', color: T.mauve, icon: '🔤' },
-    { k: 'allerg', label: 'Allergieausweise', color: T.green, icon: '💳' },
-    { k: 'impl', label: 'Implikationen erkennen', color: T.yellow, icon: '🧠' },
+    { k: 'figuren', label: 'Figuren zusammensetzen', color: T.teal, Icon: Shapes },
+    { k: 'zahlen', label: 'Zahlenfolgen', color: T.blue, Icon: Hash },
+    { k: 'wort', label: 'Wortflüssigkeit', color: T.mauve, Icon: Type },
+    { k: 'allerg', label: 'Allergieausweise', color: T.green, Icon: CreditCard },
+    { k: 'impl', label: 'Implikationen erkennen', color: T.yellow, Icon: Brain },
   ]
   const total40 = cats.reduce((s, { k }) => {
     const sc = scores[k]
@@ -406,7 +417,7 @@ function ResultsScreen({ scores, onBack, reviewData }) {
         <div style={{ color: T.muted, fontSize: 14 }}>{total40.toFixed(1)} / 40 Punkte</div>
       </div>
       <Card style={{ marginBottom: 24 }}>
-        {cats.map(({ k, label, color, icon }) => {
+        {cats.map(({ k, label, color, Icon }) => {
           const sc = scores[k]
           if (!sc) return null
           const p = pct(sc.correct, sc.total)
@@ -416,7 +427,7 @@ function ResultsScreen({ scores, onBack, reviewData }) {
             <div key={k} style={{ marginBottom: 18 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span>{icon}</span>
+                  <Icon size={16} />
                   <span style={{ color: T.text, fontSize: 14 }}>{label}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -509,7 +520,9 @@ function PhaseCard({ phase, onStart, timeLeft }) {
       <div style={{ color: T.muted, fontSize: 12, letterSpacing: 3, marginBottom: 16 }}>
         NÄCHSTER ABSCHNITT ({idx + 1}/6)
       </div>
-      <div style={{ fontSize: 48, marginBottom: 16 }}>{phase.icon}</div>
+      <div style={{ marginBottom: 16, lineHeight: 1 }}>
+        <phase.Icon size={48} />
+      </div>
       <div style={{ color: phase.color, fontSize: 28, fontWeight: 'bold', marginBottom: 8 }}>{phase.label}</div>
       {phase.n > 0 && (
         <div style={{ color: T.muted, fontSize: 15, marginBottom: 24 }}>
@@ -909,7 +922,7 @@ export default function Simulation({ onBack }) {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 20 }}>{ph.icon}</span>
+                    <ph.Icon size={20} />
                     <span style={{ color: ph.color, fontWeight: 'bold', fontSize: 14 }}>{ph.label}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

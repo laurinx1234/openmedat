@@ -7,6 +7,8 @@ import {
   OptionBtn,
   KeyHint,
   NavDots,
+  ScoreBar,
+  ProgressBar,
   useTimer,
   useSettingsKeyboard,
   rnd,
@@ -18,6 +20,7 @@ import {
 } from '../components/Shared.jsx'
 import { setSession, getSession, clearSession, isQuizReady } from '../allergStore.js'
 import { navigate } from '../router.js'
+import { Check, X, Hourglass, Timer } from 'lucide-react'
 import { ALLERGENE } from '../data/allergene.js'
 import { LAENDER } from '../data/laender.js'
 const BLUTGRUPPEN = ['A', 'B', 'AB', '0']
@@ -187,7 +190,7 @@ export function AllergieQuiz({ questions, answers, onAnswer, color, grayscale = 
               onClick={() => setFocusedQ(qi)}
               style={{
                 borderRadius: 12,
-                outline: isFocused ? `2px solid ${T.blue}` : '2px solid transparent',
+                outline: isFocused ? `2px solid ${color}` : '2px solid transparent',
                 outlineOffset: 2,
                 transition: 'outline 0.15s',
                 cursor: 'pointer',
@@ -924,7 +927,9 @@ export default function Allergieausweise({ onBack }) {
   if (phase === 'loading')
     return (
       <div style={{ maxWidth: 480, margin: '120px auto', padding: '24px 20px', textAlign: 'center' }}>
-        <div style={{ fontSize: 40, marginBottom: 20 }}>⏳</div>
+        <div style={{ marginBottom: 20, display: 'flex', justifyContent: 'center' }}>
+          <Hourglass size={40} />
+        </div>
         <div style={{ color: T.text, fontSize: 18, marginBottom: 8 }}>Fotos werden geladen…</div>
         <style>{`@keyframes pulse{from{opacity:0.2}to{opacity:1}}`}</style>
         <div style={{ marginTop: 24, display: 'flex', justifyContent: 'center', gap: 6 }}>
@@ -1008,7 +1013,9 @@ export default function Allergieausweise({ onBack }) {
     const ready = isQuizReady()
     return (
       <div style={{ maxWidth: 600, margin: '80px auto', padding: '24px 20px', textAlign: 'center' }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>⏱️</div>
+        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'center' }}>
+          <Timer size={48} />
+        </div>
         <div style={{ color: T.green, fontSize: 24, fontWeight: 'bold', marginBottom: 8 }}>Merkphase abgeschlossen</div>
         {ready ? (
           <>
@@ -1150,7 +1157,11 @@ export default function Allergieausweise({ onBack }) {
                             ? 'Keine Antwort ist richtig.'
                             : q.opts[userAns]
                           : 'Keine'}
-                        {isCorrect ? ' ✓' : ' ✗'}
+                        {isCorrect ? (
+                          <Check size={12} style={{ verticalAlign: '-2px' }} />
+                        ) : (
+                          <X size={12} style={{ verticalAlign: '-2px' }} />
+                        )}
                       </div>
                       {!isCorrect && (
                         <div style={{ color: T.green }}>
@@ -1207,40 +1218,30 @@ export default function Allergieausweise({ onBack }) {
 
   // ── Quiz ──
   const answeredCount = answers.filter((a) => a !== null).length
+  const correctCount = answers.filter((a, i) => a === questions[i]?.correctIdx).length
   return (
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <button
-          onClick={() => setPhase('settings')}
-          style={{
-            background: 'none',
-            border: `1px solid ${T.border}`,
-            borderRadius: 8,
-            color: T.muted,
-            cursor: 'pointer',
-            padding: '6px 14px',
-            fontSize: 13,
-          }}
-        >
-          ← Zurück
-        </button>
-        <div style={{ color: T.green, fontSize: 20, fontWeight: 'bold' }}>Abfrage</div>
-        <button
-          onClick={() => setDone(true)}
-          style={{
-            background: T.green,
-            border: 'none',
-            borderRadius: 8,
-            color: T.onAccent,
-            cursor: 'pointer',
-            padding: '8px 16px',
-            fontSize: 13,
-            fontWeight: 'bold',
-          }}
-        >
-          Ergebnis ({answeredCount}/{questions.length})
-        </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <button
+            onClick={() => setPhase('settings')}
+            style={{
+              background: 'none',
+              border: `1px solid ${T.border}`,
+              borderRadius: 8,
+              color: T.muted,
+              cursor: 'pointer',
+              padding: '6px 14px',
+              fontSize: 13,
+            }}
+          >
+            ← Zurück
+          </button>
+          <div style={{ color: T.green, fontSize: 18, fontWeight: 'bold' }}>Allergieausweise</div>
+        </div>
+        <ScoreBar score={correctCount} total={answeredCount} color={T.green} />
       </div>
+      <ProgressBar current={answeredCount + 1} total={questions.length} color={T.green} />
       <AllergieQuiz
         questions={questions}
         answers={answers}
@@ -1248,7 +1249,10 @@ export default function Allergieausweise({ onBack }) {
         color={T.green}
         grayscale={settings.grayscale}
       />
-      <div style={{ marginTop: 24, display: 'flex', justifyContent: 'center' }}>
+      <div style={{ marginTop: 12 }}>
+        <KeyHint />
+      </div>
+      <div style={{ marginTop: 24, textAlign: 'center' }}>
         <button
           onClick={() => setDone(true)}
           style={{
@@ -1257,17 +1261,13 @@ export default function Allergieausweise({ onBack }) {
             borderRadius: 10,
             color: T.onAccent,
             cursor: 'pointer',
-            padding: '14px 40px',
+            padding: '14px 32px',
             fontSize: 16,
             fontWeight: 'bold',
           }}
         >
           Ergebnis anzeigen ({answeredCount}/{questions.length})
         </button>
-      </div>
-      <KeyHint />
-      <div style={{ color: T.muted, fontSize: 11, marginTop: 4, textAlign: 'center' }}>
-        Tab ↦ nächste Frage · ↑↓ Antwort wählen · A–E antworten
       </div>
     </div>
   )

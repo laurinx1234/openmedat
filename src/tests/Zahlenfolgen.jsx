@@ -17,6 +17,7 @@ import {
   saveStat,
 } from '../components/Shared.jsx'
 import { makeTask } from '../data/gens/index.js'
+import { Check } from 'lucide-react'
 
 export function fmtChoice(c) {
   if (c === 'keine') return 'Keine Option ist richtig.'
@@ -432,7 +433,9 @@ export default function Zahlenfolgen({ onBack }) {
             <div style={{ marginTop: 16, background: T.surf2, borderRadius: 12, padding: '16px 20px' }}>
               <div style={{ fontSize: 14, marginBottom: 4 }}>
                 {selected === q.correctIdx ? (
-                  <span style={{ color: T.green }}>✓ Richtig!</span>
+                  <span style={{ color: T.green }}>
+                    <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig!
+                  </span>
                 ) : (
                   <span>
                     Richtige Antwort:{' '}

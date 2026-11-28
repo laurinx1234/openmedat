@@ -19,6 +19,7 @@ import {
   saveStat,
 } from '../components/Shared.jsx'
 import { UNIQUE_WORDS } from '../data/words.js'
+import { Check } from 'lucide-react'
 
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
@@ -252,7 +253,11 @@ function LetterArranger({ word, letters, solved, locked, onSolved }) {
           </div>
         ))}
       </div>
-      {complete && <div style={{ color: T.green, fontSize: 13, marginTop: 10, textAlign: 'center' }}>✓ Richtig!</div>}
+      {complete && (
+        <div style={{ color: T.green, fontSize: 13, marginTop: 10, textAlign: 'center' }}>
+          <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig!
+        </div>
+      )}
       {!complete && !isLocked && (
         <div style={{ marginTop: 10, textAlign: 'center' }}>
           {hintCount < word.length && (
@@ -905,7 +910,9 @@ export default function Wortfluessigkeit({ onBack }) {
               </div>
               <div style={{ fontSize: 14, marginBottom: 14 }}>
                 {selected === q.correctIdx ? (
-                  <span style={{ color: T.green }}>✓ Richtig!</span>
+                  <span style={{ color: T.green }}>
+                    <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig!
+                  </span>
                 ) : quizType === 'legen' ? (
                   <span>
                     Nicht gelöst – richtig wäre <span style={{ color: T.green, fontWeight: 'bold' }}>{q.word}</span>.

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { T } from '../theme.js'
 import { Card, BackBtn, ProgressBar, useTimer, OPTS, ResumeBanner } from '../components/Shared.jsx'
+import { Utensils, Brain, FileText, Play, Pause, ChevronDown, ChevronRight } from 'lucide-react'
 
 // ─── Subtest definitions ────────────────────────────────────────────────────────
 // type: 'standard' = A-E choice | 'merken' = timer only | 'emotionen' = 5× binary | 'soziales' = 5× ranking
@@ -441,7 +442,7 @@ function SubtestNav({ subtests, currentIdx, answers, correctAnswers }) {
             }}
           >
             <div style={{ fontWeight: isCurrent ? 700 : 400, fontSize: isPause ? 14 : 10 }}>
-              {isPause ? '🍽' : i + 1}
+              {isPause ? <Utensils size={12} style={{ verticalAlign: '-1px' }} /> : i + 1}
             </div>
             {pct != null && (
               <div style={{ color: pct >= 70 ? T.green : pct >= 40 ? T.yellow : T.red, fontSize: 9 }}>{pct}%</div>
@@ -1175,13 +1176,23 @@ export default function Simulationsrechner({ onBack }) {
               fontWeight: timerPaused ? 600 : 400,
             }}
           >
-            {timerPaused ? '▶ Fortsetzen' : '⏸ Stop'}
+            {timerPaused ? (
+              <>
+                <Play size={12} /> Fortsetzen
+              </>
+            ) : (
+              <>
+                <Pause size={12} /> Stop
+              </>
+            )}
           </button>
         </div>
 
         {st.type === 'pause' && (
           <Card style={{ textAlign: 'center', padding: 60 }}>
-            <div style={{ fontSize: 64, marginBottom: 16 }}>🍽️</div>
+            <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'center' }}>
+              <Utensils size={64} />
+            </div>
             <div style={{ color: T.yellow, fontSize: 20, fontWeight: 'bold', marginBottom: 8 }}>Mittagspause</div>
             <div style={{ color: T.muted, fontSize: 14 }}>
               60 Minuten — Timer läuft. Danach geht es automatisch weiter.
@@ -1191,7 +1202,9 @@ export default function Simulationsrechner({ onBack }) {
 
         {st.type === 'merken' && (
           <Card style={{ textAlign: 'center', padding: 60 }}>
-            <div style={{ fontSize: 64, marginBottom: 16 }}>🧠</div>
+            <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'center' }}>
+              <Brain size={64} />
+            </div>
             <div style={{ color: T.green, fontSize: 20, fontWeight: 'bold', marginBottom: 8 }}>Merkphase</div>
             <div style={{ color: T.muted, fontSize: 14 }}>
               {st.qCount} Ausweise einprägen — {st.timeMin} Minuten Zeit.
@@ -1442,7 +1455,7 @@ export default function Simulationsrechner({ onBack }) {
               flexShrink: 0,
             }}
           >
-            📄 PDF
+            <FileText size={14} style={{ verticalAlign: '-2px' }} /> PDF
           </button>
         </div>
 
@@ -1480,8 +1493,18 @@ export default function Simulationsrechner({ onBack }) {
                       transition: 'background 0.1s',
                     }}
                   >
-                    <span style={{ color: T.muted, minWidth: 20, textAlign: 'right', flexShrink: 0 }}>
-                      {isExpanded ? '▾' : '▸'} {i + 1}.
+                    <span
+                      style={{
+                        color: T.muted,
+                        minWidth: 20,
+                        textAlign: 'right',
+                        flexShrink: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 2,
+                      }}
+                    >
+                      {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />} {i + 1}.
                     </span>
                     <span style={{ color: T.text, flex: 1 }}>{b.name}</span>
                     <span style={{ color: T.muted, width: 40, textAlign: 'center', flexShrink: 0 }}>

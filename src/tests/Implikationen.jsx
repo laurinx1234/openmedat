@@ -18,6 +18,7 @@ import {
   saveStat,
 } from '../components/Shared.jsx'
 import { NOUNS, VALID_MODI, INVALID_MODI } from '../data/syllogismen.js'
+import { Check } from 'lucide-react'
 
 function wPick(items) {
   const tot = items.reduce((s, i) => s + i.w, 0)
@@ -808,7 +809,9 @@ export default function Implikationen({ onBack }) {
               <div style={{ color: T.muted, fontSize: 13, marginBottom: 6 }}>{q.modusName}</div>
               <div style={{ fontSize: 14, marginBottom: 14 }}>
                 {selected === q.correctIdx ? (
-                  <span style={{ color: T.green }}>✓ Richtig!</span>
+                  <span style={{ color: T.green }}>
+                    <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig!
+                  </span>
                 ) : (
                   <span>
                     Richtige Antwort:{' '}

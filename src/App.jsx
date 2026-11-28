@@ -20,12 +20,25 @@ import MajorSystem from './tests/MajorSystem.jsx'
 import Simulation from './tests/Simulation.jsx'
 import Simulationsrechner from './tests/Simulationsrechner.jsx'
 import Feedback from './components/Feedback.jsx'
+import {
+  Hash,
+  Type,
+  Brain,
+  CreditCard,
+  Shapes,
+  Link,
+  GraduationCap,
+  Calculator,
+  Bell,
+  Hourglass,
+  Check,
+} from 'lucide-react'
 
 const TESTS = [
   {
     path: '/zahlenfolgen',
     title: 'Zahlenfolgen',
-    icon: '🔢',
+    Icon: Hash,
     desc: '7 Zahlen → 8. und 9. Stelle berechnen',
     color: 'blue',
     component: Zahlenfolgen,
@@ -33,7 +46,7 @@ const TESTS = [
   {
     path: '/wortfluessigkeit',
     title: 'Wortflüssigkeit',
-    icon: '🔤',
+    Icon: Type,
     desc: 'Wörter erkennen – Anfangsbuchstabe finden',
     color: 'mauve',
     component: Wortfluessigkeit,
@@ -41,7 +54,7 @@ const TESTS = [
   {
     path: '/implikationen',
     title: 'Implikationen erkennen',
-    icon: '🧠',
+    Icon: Brain,
     desc: 'Zwei Aussagen → logische Schlussfolgerung',
     color: 'yellow',
     component: Implikationen,
@@ -49,7 +62,7 @@ const TESTS = [
   {
     path: '/allergieausweise',
     title: 'Allergieausweise',
-    icon: '💳',
+    Icon: CreditCard,
     desc: 'Ausweise merken und Fragen beantworten',
     color: 'green',
     component: Allergieausweise,
@@ -57,7 +70,7 @@ const TESTS = [
   {
     path: '/figuren',
     title: 'Figuren zusammensetzen',
-    icon: '🔷',
+    Icon: Shapes,
     desc: 'Einzelteile zu einer Figur zusammensetzen',
     color: 'teal',
     component: Figuren,
@@ -65,7 +78,7 @@ const TESTS = [
   {
     path: '/major-system',
     title: 'Major-System',
-    icon: '🔗',
+    Icon: Link,
     desc: 'Zahlen mit Bildwörtern verknüpfen',
     color: 'pink',
     component: MajorSystem,
@@ -73,7 +86,7 @@ const TESTS = [
   {
     path: '/simulation',
     title: 'Simulation',
-    icon: '🎓',
+    Icon: GraduationCap,
     desc: 'Komplette KFF-Simulation',
     color: 'orange',
     component: Simulation,
@@ -82,7 +95,7 @@ const TESTS = [
   {
     path: '/simulationsrechner',
     title: 'Simulationsrechner',
-    icon: '📝',
+    Icon: Calculator,
     desc: 'Simulationstimer und -Auswertung für externe Simulationen',
     color: 'orange',
     component: Simulationsrechner,
@@ -143,7 +156,8 @@ function QuizBadge() {
     >
       <div>
         <div style={{ color: ready ? T.green : T.text, fontWeight: 'bold', marginBottom: 2 }}>
-          {ready ? '🔔 Allergieausweise Quiz bereit!' : '⏳ Allergieausweise Merkphase läuft'}
+          {ready ? <Bell size={15} style={{ verticalAlign: '-2px' }} /> : <Hourglass size={15} style={{ verticalAlign: '-2px' }} />}{' '}
+          {ready ? 'Allergieausweise Quiz bereit!' : 'Allergieausweise Merkphase läuft'}
         </div>
         <div style={{ color: T.muted, fontSize: 13 }}>
           {ready ? 'Klicken oder Enter um das Quiz zu starten.' : `Quiz in ca. ${mins} Minute${mins !== 1 ? 'n' : ''}`}
@@ -194,7 +208,7 @@ function TestTile({ test, focused, onClick }) {
             lineHeight: 1,
           }}
         >
-          {test.icon}
+          {test.Icon && <test.Icon size={24} strokeWidth={2} />}
         </span>
         <div>
           <div style={{ color, fontSize: 17, fontWeight: 700, marginBottom: 4, letterSpacing: '-0.01em' }}>
@@ -339,14 +353,9 @@ export default function App() {
   const [stats, setStats] = useState(getStats)
   const [showImport, setShowImport] = useState(false)
   const [notice, setNotice] = useState(null)
-  const [showOnboarding, setShowOnboarding] = useState(false)
   const [theme, setThemeState] = useState(getTheme)
 
   const handleToggleTheme = () => setThemeState(toggleTheme())
-
-  useEffect(() => {
-    if (!localStorage.getItem('openmedat_visited')) setShowOnboarding(true)
-  }, [])
 
   useEffect(() => {
     if (!notice) return
@@ -429,7 +438,7 @@ export default function App() {
   async function handleExportStats() {
     const ok = await copyText(getStatsExportJson())
     setNotice(
-      ok ? { ok: true, text: 'In die Zwischenablage kopiert ✓' } : { ok: false, text: 'Kopieren fehlgeschlagen.' }
+      ok ? { ok: true, text: 'In die Zwischenablage kopiert' } : { ok: false, text: 'Kopieren fehlgeschlagen.' }
     )
   }
 
@@ -509,6 +518,7 @@ export default function App() {
           </div>
           {notice && (
             <div role="status" style={{ color: notice.ok ? T.green : T.red, fontSize: 13, marginBottom: 22 }}>
+              {notice.ok && <Check size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />}
               {notice.text}
             </div>
           )}
@@ -715,90 +725,6 @@ export default function App() {
             Im Test: <span style={{ color: T.yellow }}>A · S · D · F · G</span> für die fünf Antwortoptionen
           </div>
         </div>
-        {showOnboarding && (
-          <div
-            onClick={() => {
-              localStorage.setItem('openmedat_visited', '1')
-              setShowOnboarding(false)
-            }}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(0,0,0,0.75)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 1000,
-            }}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                background: T.surf,
-                border: `1px solid ${T.border}`,
-                borderRadius: 16,
-                padding: '36px 32px',
-                maxWidth: 520,
-                width: '90%',
-                maxHeight: '90vh',
-                overflow: 'auto',
-              }}
-            >
-              <div style={{ fontSize: 22, fontWeight: 'bold', color: T.text, marginBottom: 8 }}>
-                Willkommen bei openMedAT
-              </div>
-              <div style={{ color: T.muted, fontSize: 14, marginBottom: 24 }}>
-                Alles auf dieser Seite funktioniert mit der Tastatur.
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 28 }}>
-                <div>
-                  <div style={{ color: T.yellow, fontSize: 13, fontWeight: 'bold', marginBottom: 4 }}>Hauptmenü</div>
-                  <div style={{ color: T.muted, fontSize: 13, lineHeight: 1.8 }}>
-                    <span style={{ color: T.yellow }}>↑ ↓ ← →</span> navigieren &nbsp;·&nbsp;
-                    <span style={{ color: T.yellow }}>Enter</span> öffnen &nbsp;·&nbsp;
-                    <span style={{ color: T.yellow }}>1–8</span> direkt auswählen
-                  </div>
-                </div>
-                <div>
-                  <div style={{ color: T.yellow, fontSize: 13, fontWeight: 'bold', marginBottom: 4 }}>In den Tests</div>
-                  <div style={{ color: T.muted, fontSize: 13, lineHeight: 1.8 }}>
-                    <span style={{ color: T.yellow }}>A · S · D · F · G</span> Antworten wählen &nbsp;·&nbsp;
-                    <span style={{ color: T.yellow }}>Esc</span> zurück/zum Hauptmenü
-                  </div>
-                </div>
-                <div>
-                  <div style={{ color: T.yellow, fontSize: 13, fontWeight: 'bold', marginBottom: 4 }}>
-                    Einstellungen vor dem Test
-                  </div>
-                  <div style={{ color: T.muted, fontSize: 13, lineHeight: 1.8 }}>
-                    <span style={{ color: T.yellow }}>↑ ↓</span> zwischen Zeilen wechseln &nbsp;·&nbsp;
-                    <span style={{ color: T.yellow }}>← →</span> Option wählen &nbsp;·&nbsp;
-                    <span style={{ color: T.yellow }}>Enter</span> bestätigen
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  localStorage.setItem('openmedat_visited', '1')
-                  setShowOnboarding(false)
-                }}
-                style={{
-                  background: T.yellow,
-                  border: 'none',
-                  borderRadius: 14,
-                  color: T.onAccent,
-                  cursor: 'pointer',
-                  padding: '14px 36px',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  width: '100%',
-                }}
-              >
-                Los geht's
-              </button>
-            </div>
-          </div>
-        )}
       </div>
       <SiteFooter />
     </div>

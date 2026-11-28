@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { T } from '../theme.js'
 import { CONTACT_EMAIL } from '../data/links.js'
 import { MAX_STATS, buildStatsExport, parseStatsInput, mergeStats } from '../utils/stats.js'
+import { RotateCcw, Check, X, Trophy, Dumbbell, BookOpen, Repeat } from 'lucide-react'
 
 export function ThemeToggle({ theme, onToggle }) {
   const dark = theme === 'dark'
@@ -185,7 +186,9 @@ export function ResumeBanner({ session, onResume, onDiscard, color = T.blue, lab
       }}
     >
       <div style={{ flex: 1, minWidth: 200 }}>
-        <div style={{ color, fontWeight: 'bold', marginBottom: 4 }}>🔄 {label || 'Laufenden Test fortsetzen?'}</div>
+        <div style={{ color, fontWeight: 'bold', marginBottom: 4 }}>
+          <RotateCcw size={15} style={{ verticalAlign: '-2px' }} /> {label || 'Laufenden Test fortsetzen?'}
+        </div>
         {session.detail && <div style={{ color: T.muted, fontSize: 13 }}>{session.detail}</div>}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -295,8 +298,16 @@ export function OptionBtn({ label, text, state, onClick, style = {} }) {
     >
       <span style={{ color: T.yellow, minWidth: 22, fontWeight: 'bold', flexShrink: 0 }}>{label}</span>
       <span style={{ flex: 1 }}>{text}</span>
-      {state === 'correct' && <span style={{ color: T.green, marginLeft: 'auto' }}>✓</span>}
-      {state === 'wrong' && <span style={{ color: T.red, marginLeft: 'auto' }}>✗</span>}
+      {state === 'correct' && (
+        <span style={{ color: T.green, marginLeft: 'auto', display: 'flex' }}>
+          <Check size={16} />
+        </span>
+      )}
+      {state === 'wrong' && (
+        <span style={{ color: T.red, marginLeft: 'auto', display: 'flex' }}>
+          <X size={16} />
+        </span>
+      )}
     </button>
   )
 }
@@ -305,7 +316,13 @@ export function ResultScreen({ correct, total, onRetry, onBack }) {
   const pct = Math.round((correct / total) * 100)
   const col = pct >= 70 ? T.green : pct >= 50 ? T.yellow : T.red
   const msg =
-    pct >= 85 ? 'Ausgezeichnet! 🏆' : pct >= 70 ? 'Sehr gut! 💪' : pct >= 50 ? 'Solide Basis 📚' : 'Weiter üben! 🔁'
+    pct >= 85
+      ? { text: 'Ausgezeichnet!', Icon: Trophy }
+      : pct >= 70
+        ? { text: 'Sehr gut!', Icon: Dumbbell }
+        : pct >= 50
+          ? { text: 'Solide Basis', Icon: BookOpen }
+          : { text: 'Weiter üben!', Icon: Repeat }
   useEffect(() => {
     const h = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -322,7 +339,9 @@ export function ResultScreen({ correct, total, onRetry, onBack }) {
       <div style={{ color: T.muted, fontSize: 16, marginBottom: 8 }}>
         {correct} von {total} richtig
       </div>
-      <div style={{ color: col, fontSize: 20, marginBottom: 24 }}>{msg}</div>
+      <div style={{ color: col, fontSize: 20, marginBottom: 24 }}>
+        {msg.text} <msg.Icon size={20} style={{ verticalAlign: '-3px' }} />
+      </div>
       <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginBottom: 16 }}>
         <button
           onClick={onRetry}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { T } from '../theme.js'
+import { Check, X } from 'lucide-react'
 import {
   Card,
   BackBtn,
@@ -561,7 +562,11 @@ export function FigurenQuiz({ questions, answers, onAnswer, color }) {
                       ) : (
                         <span style={{ color: T.muted }}>Keine der Figuren ist richtig.</span>
                       )}
-                      {sel && <span style={{ color, marginLeft: 'auto' }}>✓</span>}
+                      {sel && (
+                        <span style={{ color, marginLeft: 'auto', display: 'flex' }}>
+                          <Check size={16} />
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -957,8 +962,16 @@ export default function Figuren({ onBack }) {
                 ) : (
                   <span style={{ color: T.muted }}>Keine der Figuren ist richtig.</span>
                 )}
-                {isCorrect && <span style={{ color: T.green, marginLeft: 'auto' }}>✓</span>}
-                {isWrong && <span style={{ color: T.red, marginLeft: 'auto' }}>✗</span>}
+                {isCorrect && (
+                  <span style={{ color: T.green, marginLeft: 'auto', display: 'flex' }}>
+                    <Check size={16} />
+                  </span>
+                )}
+                {isWrong && (
+                  <span style={{ color: T.red, marginLeft: 'auto', display: 'flex' }}>
+                    <X size={16} />
+                  </span>
+                )}
               </button>
             )
           })}
@@ -967,7 +980,9 @@ export default function Figuren({ onBack }) {
             <div style={{ marginTop: 16, background: T.surf2, borderRadius: 12, padding: '16px 20px' }}>
               <div style={{ fontSize: 14, marginBottom: 4 }}>
                 {figSelected === q.correctIdx ? (
-                  <span style={{ color: T.green }}>✓ Richtig!</span>
+                  <span style={{ color: T.green }}>
+                    <Check size={13} style={{ verticalAlign: '-2px' }} /> Richtig!
+                  </span>
                 ) : (
                   <span>
                     Richtige Antwort:{' '}
@@ -1125,9 +1140,15 @@ export default function Figuren({ onBack }) {
           <button key={i} onClick={() => winkelAnswer(i)} style={btnStyle(i)}>
             <span style={{ color: T.yellow, fontWeight: 'bold', minWidth: 22 }}>{OPTS[i]}</span>
             {o ? <span>{o.label}</span> : <span style={{ color: T.muted }}>Keine Antwort ist richtig.</span>}
-            {selected !== null && i === q.correctIdx && <span style={{ color: T.green, marginLeft: 'auto' }}>✓</span>}
+            {selected !== null && i === q.correctIdx && (
+              <span style={{ color: T.green, marginLeft: 'auto', display: 'flex' }}>
+                <Check size={16} />
+              </span>
+            )}
             {selected !== null && i === selected && i !== q.correctIdx && (
-              <span style={{ color: T.red, marginLeft: 'auto' }}>✗</span>
+              <span style={{ color: T.red, marginLeft: 'auto', display: 'flex' }}>
+                <X size={16} />
+              </span>
             )}
           </button>
         ))}
