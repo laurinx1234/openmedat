@@ -91,7 +91,7 @@ function btnStyle({ bg, border, fg, small }) {
 function StandardGrid({ qCount, answers, onChange, correctAnswers, mode }) {
   const cols = qCount <= 5 ? 1 : qCount <= 12 ? 2 : qCount <= 20 ? 3 : 4
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 4 }}>
+    <div className={`sim-grid sim-grid-${cols}`} style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 4 }}>
       {Array.from({ length: qCount }, (_, i) => {
         const userAns = answers?.[i] ?? null
         const correctAns = correctAnswers?.[i] ?? null
@@ -112,7 +112,16 @@ function StandardGrid({ qCount, answers, onChange, correctAnswers, mode }) {
                   : 'transparent',
             }}
           >
-            <span style={{ color: T.muted, fontSize: 11, minWidth: 22, textAlign: 'right', flexShrink: 0 }}>
+            <span
+              style={{
+                color: T.muted,
+                fontSize: 14,
+                minWidth: 26,
+                textAlign: 'center',
+                flexShrink: 0,
+                marginRight: 8,
+              }}
+            >
               {i + 1}
             </span>
             {OPTS.map((opt) => {
@@ -142,8 +151,9 @@ function StandardGrid({ qCount, answers, onChange, correctAnswers, mode }) {
                   disabled={mode === 'results' || !onChange}
                   data-qidx={i}
                   style={{
-                    width: 24,
-                    height: 24,
+                    flex: 1,
+                    minWidth: 24,
+                    aspectRatio: '1 / 1',
                     borderRadius: 4,
                     border: `1px solid ${border}`,
                     background: bg,
@@ -155,7 +165,6 @@ function StandardGrid({ qCount, answers, onChange, correctAnswers, mode }) {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    flexShrink: 0,
                   }}
                 >
                   {opt}
@@ -191,7 +200,7 @@ function EmotionenGrid({ qCount, answers, onChange, correctAnswers, mode }) {
               const val = row[oi]
               const correctVal = correctRow[oi]
               return (
-                <div key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
+                <div key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3, flexWrap: 'wrap' }}>
                   <span style={{ color: T.muted, fontSize: 11, minWidth: 14 }}>{opt}</span>
                   <button
                     onClick={() => onChange?.(exIdx, oi, val === true ? null : true)}
@@ -227,7 +236,7 @@ function EmotionenGrid({ qCount, answers, onChange, correctAnswers, mode }) {
                                 : T.muted,
                         small: true,
                       }),
-                      minWidth: 130,
+                      flex: '1 1 120px',
                     }}
                   >
                     eher wahrscheinlich
@@ -266,7 +275,7 @@ function EmotionenGrid({ qCount, answers, onChange, correctAnswers, mode }) {
                                 : T.muted,
                         small: true,
                       }),
-                      minWidth: 130,
+                      flex: '1 1 120px',
                     }}
                   >
                     eher unwahrscheinlich
@@ -284,7 +293,10 @@ function EmotionenGrid({ qCount, answers, onChange, correctAnswers, mode }) {
 function SozialesGrid({ qCount, answers, onChange, correctAnswers, mode }) {
   const ranks = [1, 2, 3, 4, 5]
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: 8 }}>
+    <div
+      className="sim-soziales"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: 8 }}
+    >
       {Array.from({ length: qCount }, (_, exIdx) => {
         const row = answers?.[exIdx] ?? [null, null, null, null, null]
         const correctRow = correctAnswers?.[exIdx] ?? [null, null, null, null, null]
@@ -306,7 +318,7 @@ function SozialesGrid({ qCount, answers, onChange, correctAnswers, mode }) {
               return (
                 <div key={opt} style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
                   <span style={{ color: T.muted, fontSize: 11, minWidth: 14, flexShrink: 0 }}>{opt}</span>
-                  <div style={{ display: 'flex', flex: 1, justifyContent: 'space-around' }}>
+                  <div style={{ display: 'flex', flex: 1, gap: 4 }}>
                     {ranks.map((r) => {
                       const isCorrect = mode === 'results' && correctVal === r
                       const isSel = val === r
@@ -338,8 +350,9 @@ function SozialesGrid({ qCount, answers, onChange, correctAnswers, mode }) {
                           data-subidx={oi}
                           data-val={r}
                           style={{
-                            width: 26,
-                            height: 26,
+                            flex: 1,
+                            minWidth: 26,
+                            aspectRatio: '1 / 1',
                             borderRadius: 4,
                             border: `1px solid ${border}`,
                             background: bg,
@@ -598,6 +611,11 @@ export default function Simulationsrechner({ onBack }) {
           : 'Auswertung bereit'
     return { detail: `${where} · ${part}` }
   }
+
+  // Start each new subtest / phase at the top of the page
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [phase, currentIdx])
 
   // Auto-save session on changes (when not in settings)
   useEffect(() => {
@@ -1037,7 +1055,7 @@ export default function Simulationsrechner({ onBack }) {
       <h1>MedAT Simulation — Auswertung</h1>
       <p style="color:#999">MedAT-H${includePause ? ' mit' : ' ohne'} Mittagspause · ${new Date().toLocaleDateString('de-AT')}</p>
       ${gesamtScore != null ? `<p style="font-size:18px">Gesamtscore: <strong>${Math.round(gesamtScore * 100)}%</strong></p>` : ''}
-      <p>Gesamt: ${totalCorrect} von ${totalItems} Fragen richtig (${totalPct != null ? Math.round(totalPct * 100) + '%' : '–'})</p>
+      <p>Gesamt: ${Math.round(totalCorrect * 10) / 10} von ${totalItems} Fragen richtig (${totalPct != null ? Math.round(totalPct * 100) + '%' : '–'})</p>
       <table><thead><tr>
         <th>Untertest</th><th>Fragen</th><th>Richtig</th><th>Bewertet</th><th>% Richtig</th><th>Gewicht</th>
       </tr></thead><tbody>${rows}</tbody></table>
@@ -1127,38 +1145,20 @@ export default function Simulationsrechner({ onBack }) {
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '24px 20px' }}>
         <SubtestNav subtests={subtests} currentIdx={currentIdx} answers={userAnswers} correctAnswers={correctAnswers} />
         <ProgressBar current={currentIdx + 1} total={subtests.length} color={T.orange} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-          <div>
-            <div style={{ color: st.type === 'pause' ? T.yellow : T.orange, fontSize: 20, fontWeight: 'bold' }}>
-              {st.name}
-            </div>
-            <div style={{ color: T.muted, fontSize: 13 }}>
-              {st.type === 'pause'
-                ? '60 Min Pause'
-                : st.type === 'merken'
-                  ? `${st.qCount} Ausweise · ${st.timeMin} Min merken`
-                  : st.type === 'emotionen'
-                    ? `${st.qCount} Beispiele · je 5 Emotionen · ${st.timeMin} Min · ${answered} beantwortet`
-                    : st.type === 'soziales'
-                      ? `${st.qCount} Beispiele · je 5 Überlegungen · ${st.timeMin} Min · ${answered} beantwortet`
-                      : `${st.qCount} Fragen · ${st.timeMin} Min · ${answered} beantwortet`}
-            </div>
+        <div>
+          <div style={{ color: st.type === 'pause' ? T.yellow : T.orange, fontSize: 20, fontWeight: 'bold' }}>
+            {st.name}
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <button
-              onClick={finishSubtest}
-              style={{
-                background: 'none',
-                border: `1px solid ${T.border}`,
-                borderRadius: 8,
-                color: T.muted,
-                cursor: 'pointer',
-                padding: '6px 16px',
-                fontSize: 13,
-              }}
-            >
-              {st.type === 'pause' ? 'Pause überspringen →' : 'Fertig →'}
-            </button>
+          <div style={{ color: T.muted, fontSize: 13 }}>
+            {st.type === 'pause'
+              ? '60 Min Pause'
+              : st.type === 'merken'
+                ? `${st.qCount} Ausweise · ${st.timeMin} Min merken`
+                : st.type === 'emotionen'
+                  ? `${st.qCount} Beispiele · je 5 Emotionen · ${st.timeMin} Min · ${answered} beantwortet`
+                  : st.type === 'soziales'
+                    ? `${st.qCount} Beispiele · je 5 Überlegungen · ${st.timeMin} Min · ${answered} beantwortet`
+                    : `${st.qCount} Fragen · ${st.timeMin} Min · ${answered} beantwortet`}
           </div>
         </div>
         <TimerDisplay seconds={timer} />
@@ -1247,6 +1247,23 @@ export default function Simulationsrechner({ onBack }) {
             Antwort anklicken + A/S/D/F/G zum Auswählen · Tab zum Navigieren · Esc abbrechen
           </div>
         )}
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}>
+          <button
+            onClick={finishSubtest}
+            style={{
+              background: 'none',
+              border: `1px solid ${T.border}`,
+              borderRadius: 8,
+              color: T.muted,
+              cursor: 'pointer',
+              padding: '10px 32px',
+              fontSize: 14,
+            }}
+          >
+            {st.type === 'pause' ? 'Pause überspringen →' : 'Fertig →'}
+          </button>
+        </div>
       </div>
     )
   }
@@ -1432,7 +1449,7 @@ export default function Simulationsrechner({ onBack }) {
             <div style={{ color: T.orange, fontSize: 24, fontWeight: 'bold', marginBottom: 4 }}>Auswertung</div>
             <div style={{ color: T.muted, fontSize: 14 }}>
               {totalPct != null
-                ? `${totalCorrect} von ${totalItems} Fragen richtig (${Math.round(totalPct * 100)}%)`
+                ? `${Math.round(totalCorrect * 10) / 10} von ${totalItems} Fragen richtig (${Math.round(totalPct * 100)}%)`
                 : 'Keine bewertbaren Antworten'}
               {gesamtScore != null && (
                 <span style={{ color: T.orange, fontWeight: 'bold' }}>
@@ -1463,9 +1480,18 @@ export default function Simulationsrechner({ onBack }) {
           <div style={{ color: T.muted, fontSize: 11, marginBottom: 8 }}>Klick auf eine Zeile für Detailansicht</div>
           <div style={{ display: 'grid', gap: 6 }}>
             <div
-              style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: T.muted, marginBottom: 4 }}
+              className="sim-res-head"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                fontSize: 11,
+                color: T.muted,
+                marginBottom: 4,
+                padding: '0 6px',
+              }}
             >
-              <span style={{ minWidth: 20, textAlign: 'right', flexShrink: 0 }}>#</span>
+              <span style={{ minWidth: 26, textAlign: 'right', flexShrink: 0 }}>#</span>
               <span style={{ flex: 1 }}>Untertest</span>
               <span style={{ width: 40, textAlign: 'center', flexShrink: 0 }}>Fragen</span>
               <span style={{ width: 42, textAlign: 'center', flexShrink: 0 }}>Richtig</span>
@@ -1481,6 +1507,7 @@ export default function Simulationsrechner({ onBack }) {
                 <div key={idx}>
                   <div
                     onClick={() => setDetailSubtest(isExpanded ? null : idx)}
+                    className="sim-res-row"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -1507,45 +1534,46 @@ export default function Simulationsrechner({ onBack }) {
                       {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />} {i + 1}.
                     </span>
                     <span style={{ color: T.text, flex: 1 }}>{b.name}</span>
-                    <span style={{ color: T.muted, width: 40, textAlign: 'center', flexShrink: 0 }}>
-                      {getScoredItems(b)}
-                    </span>
-                    <span
-                      style={{
-                        color: b.pct != null ? (b.pct >= 0.7 ? T.green : b.pct >= 0.4 ? T.yellow : T.red) : T.muted,
-                        fontWeight: 700,
-                        width: 42,
-                        textAlign: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {b.type === 'soziales' ? b.correct.toFixed(1) : b.correct}
-                    </span>
-                    <span
-                      style={{
-                        color: b.pct != null ? (b.pct >= 0.7 ? T.green : b.pct >= 0.4 ? T.yellow : T.red) : T.muted,
-                        fontWeight: 700,
-                        width: 38,
-                        textAlign: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {b.pct != null ? `${Math.round(b.pct * 100)}%` : '–'}
-                    </span>
-                    <span style={{ color: T.muted, width: 46, textAlign: 'center', flexShrink: 0, fontSize: 11 }}>
-                      {b.weight > 0 ? `${(b.weight * 100).toFixed(1)}%` : '–'}
-                    </span>
-                    <div style={{ width: 70, height: 6, background: T.surf2, borderRadius: 3, flexShrink: 0 }}>
-                      <div
+                    <div className="sim-res-metrics">
+                      <span className="sim-metric" data-label="Fragen" style={{ color: T.muted }}>
+                        {getScoredItems(b)}
+                      </span>
+                      <span
+                        className="sim-metric sim-metric-richtig"
+                        data-label="Richtig"
                         style={{
-                          width: `${b.pct != null ? b.pct * 100 : 0}%`,
-                          height: '100%',
-                          background:
-                            b.pct != null && b.pct >= 0.7 ? T.green : b.pct != null && b.pct >= 0.4 ? T.yellow : T.red,
-                          borderRadius: 3,
-                          transition: 'width 0.5s',
+                          color: b.pct != null ? (b.pct >= 0.7 ? T.green : b.pct >= 0.4 ? T.yellow : T.red) : T.muted,
                         }}
-                      />
+                      >
+                        {b.type === 'soziales' ? b.correct.toFixed(1) : b.correct}
+                      </span>
+                      <span
+                        className="sim-metric sim-metric-pct"
+                        data-label="%"
+                        style={{
+                          color: b.pct != null ? (b.pct >= 0.7 ? T.green : b.pct >= 0.4 ? T.yellow : T.red) : T.muted,
+                        }}
+                      >
+                        {b.pct != null ? `${Math.round(b.pct * 100)}%` : '–'}
+                      </span>
+                      <span className="sim-metric sim-metric-weight" data-label="Gewicht" style={{ color: T.muted }}>
+                        {b.weight > 0 ? `${(b.weight * 100).toFixed(1)}%` : '–'}
+                      </span>
+                      <div
+                        className="sim-res-bar"
+                        style={{ height: 6, background: T.surf2, borderRadius: 3 }}
+                      >
+                        <div
+                          style={{
+                            width: `${b.pct != null ? b.pct * 100 : 0}%`,
+                            height: '100%',
+                            background:
+                              b.pct != null && b.pct >= 0.7 ? T.green : b.pct != null && b.pct >= 0.4 ? T.yellow : T.red,
+                            borderRadius: 3,
+                            transition: 'width 0.5s',
+                          }}
+                        />
+                      </div>
                     </div>
                   </div>
                   {isExpanded && (
@@ -1609,7 +1637,7 @@ export default function Simulationsrechner({ onBack }) {
           )}
         </Card>
 
-        <div style={{ display: 'flex', gap: 12, marginTop: 20, justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 12, marginTop: 20, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
             onClick={() => {
               const ri = reviewIndices(subtests)

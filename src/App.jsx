@@ -10,6 +10,8 @@ import {
   importStats,
   ThemeToggle,
   SiteFooter,
+  BackBtn,
+  Card,
 } from './components/Shared.jsx'
 import Zahlenfolgen from './tests/Zahlenfolgen.jsx'
 import Wortfluessigkeit from './tests/Wortfluessigkeit.jsx'
@@ -461,15 +463,13 @@ export default function App() {
     const allStats = stats
     const statsActionStyle = {
       minHeight: 36,
-      background: T.surf,
+      background: 'none',
       border: `1px solid ${T.border}`,
-      borderRadius: 999,
-      color: T.text,
+      borderRadius: 8,
+      color: T.muted,
       cursor: 'pointer',
       padding: '0 16px',
       fontSize: 13,
-      fontWeight: 700,
-      boxShadow: T.shadowSm,
     }
     const byTest = {}
     for (const t of statTests) byTest[t.id] = allStats.filter((s) => s.test === t.id).slice(-10)
@@ -478,43 +478,16 @@ export default function App() {
     return (
       <div style={{ minHeight: '100vh', background: T.bg, color: T.text, display: 'flex', flexDirection: 'column' }}>
         <Feedback />
-        <div style={{ flex: 1, width: '100%', maxWidth: 800, margin: '0 auto', padding: '48px 24px 24px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              flexWrap: 'wrap',
-              marginBottom: notice ? 10 : 32,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <button
-                onClick={() => navigate('/')}
-                style={{
-                  background: T.surf,
-                  border: `1px solid ${T.border}`,
-                  borderRadius: 999,
-                  color: T.muted,
-                  cursor: 'pointer',
-                  padding: '8px 16px',
-                  fontSize: 13,
-                  boxShadow: T.shadowSm,
-                }}
-              >
-                ← Hauptmenü
-              </button>
-              <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em' }}>Statistik</div>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={handleExportStats} style={statsActionStyle}>
-                Exportieren
-              </button>
-              <button onClick={() => setShowImport(true)} style={statsActionStyle}>
-                Importieren
-              </button>
-            </div>
+        <div style={{ flex: 1, width: '100%', maxWidth: 680, margin: '0 auto', padding: '24px 20px' }}>
+          <BackBtn onBack={() => navigate('/')} />
+          <div style={{ color: T.green, fontSize: 24, fontWeight: 'bold', marginBottom: 24 }}>Statistik</div>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+            <button onClick={handleExportStats} style={statsActionStyle}>
+              Exportieren
+            </button>
+            <button onClick={() => setShowImport(true)} style={statsActionStyle}>
+              Importieren
+            </button>
           </div>
           {notice && (
             <div role="status" style={{ color: notice.ok ? T.green : T.red, fontSize: 13, marginBottom: 22 }}>
@@ -548,14 +521,7 @@ export default function App() {
                       Ø <span style={{ color: col, fontWeight: 'bold' }}>{avgPct}%</span> ({entries.length} Tests)
                     </div>
                   </div>
-                  <div
-                    style={{
-                      background: T.surf,
-                      border: `1px solid ${T.border}`,
-                      borderRadius: 12,
-                      overflow: 'hidden',
-                    }}
-                  >
+                  <Card style={{ padding: 0, overflow: 'hidden' }}>
                     {entries
                       .slice()
                       .reverse()
@@ -638,7 +604,7 @@ export default function App() {
                           </div>
                         )
                       })}
-                  </div>
+                  </Card>
                 </div>
               )
             })}
